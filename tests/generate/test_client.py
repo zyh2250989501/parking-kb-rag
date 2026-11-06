@@ -1,6 +1,12 @@
+from types import SimpleNamespace
+
 import pytest
 
-from parking_kb.generate.client import CachedProvider, RetryingProvider
+from parking_kb.generate.client import (
+    CachedProvider,
+    OpenAICompatibleProvider,
+    RetryingProvider,
+)
 
 
 class _RateLimited(Exception):
@@ -48,6 +54,42 @@ def test_retrying_provider_does_not_swallow_other_errors():
 
     with pytest.raises(ValueError):
         RetryingProvider(_Boom(), sleep=lambda seconds: None).complete([])
+
+
+class _RecordingCompletions:
+    def __init__(self):
+        self.calls: list[dict] = []
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        message = SimpleNamespace(content="ok")
+        return SimpleNamespace(choices=[SimpleNamespace(message=message)])
+
+
+def _provider(max_tokens=None):
+    provider = OpenAICompatibleProvider(
+        "http://localhost", "key", "deepseek-chat", max_tokens=max_tokens
+    )
+    completions = _RecordingCompletions()
+    provider._client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    return provider, completions
+
+
+def test_provider_caps_output_tokens():
+    """单次回答的长度就是单次账单的上限，不设它等于不设防。"""
+    provider, completions = _provider(max_tokens=800)
+
+    provider.complete([{"role": "user", "content": "x"}])
+
+    assert completions.calls[0]["max_tokens"] == 800
+
+
+def test_provider_leaves_max_tokens_unset_by_default():
+    provider, completions = _provider()
+
+    provider.complete([{"role": "user", "content": "x"}])
+
+    assert "max_tokens" not in completions.calls[0]
 
 
 class _StreamingProvider:

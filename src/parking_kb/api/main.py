@@ -1,4 +1,5 @@
 import json
+import logging
 from dataclasses import asdict
 from pathlib import Path
 from time import perf_counter
@@ -25,15 +26,23 @@ from parking_kb.api.auth import (
     admin_dependency,
     is_authenticated,
 )
+from parking_kb.api.limits import ChatLimits, ConcurrencyGuard, RateLimiter
 from parking_kb.generate.schema import AnswerGenerator
 from parking_kb.index.store import ChunkStore
 from parking_kb.retrieve.hybrid import HybridRetriever
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
+logger = logging.getLogger(__name__)
+# 超过这个长度的提问基本不是真在问问题，按注入或误贴处理。
+MAX_QUESTION_CHARS = 500
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
 
 
 class ChatRequest(BaseModel):
-    question: str = Field(min_length=1)
+    question: str = Field(min_length=1, max_length=MAX_QUESTION_CHARS)
 
     @field_validator("question")
     @classmethod
@@ -123,10 +132,36 @@ def create_app(
     service: ChatService,
     admin: AdminService | None = None,
     auth: AdminAuth | None = None,
+    limits: ChatLimits | None = None,
 ) -> FastAPI:
     app = FastAPI(title="智慧停车知识库问答")
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     guard = Depends(admin_dependency(auth))
+
+    limits = limits or ChatLimits()
+    limiter = RateLimiter(limits.per_minute)
+    slots = ConcurrencyGuard(limits.max_concurrent)
+    # 测试要占住槽位验证排队逻辑，从这里拿。
+    app.state.chat_slots = slots
+
+    def throttle(http_request: Request) -> None:
+        if not limiter.allow(_client_ip(http_request)):
+            logger.warning("限流 ip=%s", _client_ip(http_request))
+            raise HTTPException(status_code=429, detail="提问太频繁，请稍后再试")
+
+    def take_slot(ip: str) -> None:
+        if not slots.acquire(limits.wait_seconds):
+            logger.warning("并发已满 ip=%s", ip)
+            raise HTTPException(status_code=503, detail="当前提问的人较多，请稍后再试")
+
+    def log_chat(ip: str, question: str, started: float, status: str) -> None:
+        logger.info(
+            "问答 ip=%s 字数=%d 状态=%s 耗时=%dms",
+            ip,
+            len(question),
+            status,
+            int((perf_counter() - started) * 1000),
+        )
 
     @app.get("/")
     def index() -> FileResponse:
@@ -247,16 +282,39 @@ def create_app(
             except ValueError as exc:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    @app.post("/chat", response_model=ChatResponse)
-    def chat(request: ChatRequest) -> ChatResponse:
-        return service.chat(request.question)
+    @app.post("/chat", response_model=ChatResponse, dependencies=[Depends(throttle)])
+    def chat(request: ChatRequest, http_request: Request) -> ChatResponse:
+        ip = _client_ip(http_request)
+        take_slot(ip)
+        started = perf_counter()
+        try:
+            result = service.chat(request.question)
+        except Exception:
+            log_chat(ip, request.question, started, "失败")
+            raise
+        finally:
+            slots.release()
+        log_chat(ip, request.question, started, "成功")
+        return result
 
-    @app.post("/chat/stream")
-    def chat_stream(request: ChatRequest) -> StreamingResponse:
+    @app.post("/chat/stream", dependencies=[Depends(throttle)])
+    def chat_stream(request: ChatRequest, http_request: Request) -> StreamingResponse:
+        ip = _client_ip(http_request)
+        take_slot(ip)
+        started = perf_counter()
+
         def events() -> Iterator[str]:
-            for event in service.chat_stream(request.question):
-                payload = json.dumps(event["data"], ensure_ascii=False)
-                yield f"event: {event['event']}\ndata: {payload}\n\n"
+            try:
+                for event in service.chat_stream(request.question):
+                    payload = json.dumps(event["data"], ensure_ascii=False)
+                    yield f"event: {event['event']}\ndata: {payload}\n\n"
+            except Exception:
+                log_chat(ip, request.question, started, "失败")
+                raise
+            finally:
+                # 客户端中途断开也会走到这里，槽位必须还回去。
+                slots.release()
+            log_chat(ip, request.question, started, "成功")
 
         return StreamingResponse(events(), media_type="text/event-stream")
 

@@ -12,21 +12,39 @@ class LLMProvider(Protocol):
 
 
 class OpenAICompatibleProvider:
-    def __init__(self, base_url: str, api_key: str, model: str):
+    def __init__(
+        self,
+        base_url: str,
+        api_key: str,
+        model: str,
+        max_tokens: int | None = None,
+    ):
         from openai import OpenAI
 
         self.model = model
+        # 不设就按服务端默认跑，一次回答可能几千 token——那就是单次账单的上限。
+        self.max_tokens = max_tokens
         self._client = OpenAI(
             base_url=base_url, api_key=api_key, timeout=60.0, max_retries=2
         )
+
+    def _payload(
+        self, messages: list[dict[str, str]], temperature: float
+    ) -> dict:
+        payload: dict = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": temperature,
+        }
+        if self.max_tokens:
+            payload["max_tokens"] = self.max_tokens
+        return payload
 
     def complete(
         self, messages: list[dict[str, str]], temperature: float = 0.0
     ) -> str:
         response = self._client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            temperature=temperature,
+            **self._payload(messages, temperature)
         )
         return response.choices[0].message.content or ""
 
@@ -34,10 +52,7 @@ class OpenAICompatibleProvider:
         self, messages: list[dict[str, str]], temperature: float = 0.0
     ) -> Iterator[str]:
         response = self._client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            temperature=temperature,
-            stream=True,
+            **self._payload(messages, temperature), stream=True
         )
         for event in response:
             choices = event.choices or []

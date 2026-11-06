@@ -1,5 +1,6 @@
 import argparse
 import json
+import logging
 from dataclasses import asdict
 from pathlib import Path
 
@@ -60,6 +61,12 @@ def _build_reranker(settings, backend: str, device: str):
 
 
 def main() -> None:
+    # 问答日志、限流告警走 logging；uvicorn 只配它自己的 logger，不配根 logger。
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
     parser = argparse.ArgumentParser(description="Serve the RAG chat demo.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
@@ -112,6 +119,7 @@ def main() -> None:
                 base_url=settings.deepseek_base_url,
                 api_key=settings.deepseek_api_key,
                 model=settings.deepseek_model,
+                max_tokens=settings.chat_max_tokens,
             ),
             settings.data_dir / "llm_cache",
         )

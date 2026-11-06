@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     deepseek_api_key: str
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_model: str = "deepseek-chat"
+    # 单次回答的输出上限。不设就按服务端默认，可能是几千 token。
+    chat_max_tokens: int = 800
     siliconflow_api_key: str = ""
     siliconflow_base_url: str = "https://api.siliconflow.cn/v1"
     judge_model: str = "Qwen/Qwen2.5-72B-Instruct"
