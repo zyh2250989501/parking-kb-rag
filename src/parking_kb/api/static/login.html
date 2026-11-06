@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理登录 · 智慧停车企业知识库</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/login.css">
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <p class="login-brand">智慧停车 · 企业知识库</p>
+    <h1>管理登录</h1>
+
+    <form id="login-form" novalidate>
+      <label class="field">
+        <span>用户名</span>
+        <input id="username" name="username" type="text"
+               autocomplete="username" autocapitalize="off" spellcheck="false"
+               required autofocus>
+      </label>
+      <label class="field">
+        <span>口令</span>
+        <input id="password" name="password" type="password"
+               autocomplete="current-password" required>
+      </label>
+      <p class="login-error" id="login-error" role="alert" aria-live="polite"></p>
+      <button class="btn btn-primary login-submit" id="login-submit" type="submit">登录</button>
+    </form>
+
+    <p class="login-hint">问答与目录无需登录，<a href="/">返回问答</a></p>
+  </main>
+
+  <script src="/static/login.js"></script>
+</body>
+</html>

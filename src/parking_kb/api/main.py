@@ -5,7 +5,7 @@ from time import perf_counter
 from typing import Iterator
 
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
@@ -18,7 +18,13 @@ from parking_kb.api.admin import (
     UploadConflict,
     UploadRejected,
 )
-from parking_kb.api.auth import AdminAuth, admin_dependency
+from parking_kb.api.auth import (
+    SESSION_COOKIE,
+    SESSION_MAX_AGE,
+    AdminAuth,
+    admin_dependency,
+    is_authenticated,
+)
 from parking_kb.generate.schema import AnswerGenerator
 from parking_kb.index.store import ChunkStore
 from parking_kb.retrieve.hybrid import HybridRetriever
@@ -36,6 +42,11 @@ class ChatRequest(BaseModel):
         if not value:
             raise ValueError("question must not be blank")
         return value
+
+
+class LoginBody(BaseModel):
+    username: str = ""
+    password: str = ""
 
 
 class ChatResponse(BaseModel):
@@ -125,9 +136,45 @@ def create_app(
     def catalog() -> FileResponse:
         return FileResponse(STATIC_DIR / "catalog.html")
 
-    @app.get("/admin", dependencies=[guard])
-    def admin_page() -> FileResponse:
+    @app.get("/admin")
+    def admin_page(request: Request):
+        # 页面用跳转不用 401：浏览器直接打开时，401 的 JSON 会被当成纯文本乱码显示。
+        if not is_authenticated(request, auth):
+            return RedirectResponse("/admin/login", status_code=303)
         return FileResponse(STATIC_DIR / "admin.html")
+
+    @app.get("/admin/login")
+    def login_page(request: Request):
+        if is_authenticated(request, auth):
+            return RedirectResponse("/admin", status_code=303)
+        return FileResponse(STATIC_DIR / "login.html")
+
+    @app.post("/admin/login")
+    def login(body: LoginBody):
+        if auth is None:
+            return JSONResponse({"ok": True})
+        if not auth.enabled:
+            raise HTTPException(status_code=503, detail="未配置管理口令，管理功能已关闭")
+        if not auth.verify(body.username, body.password):
+            raise HTTPException(status_code=401, detail="用户名或口令不正确")
+        response = JSONResponse({"ok": True})
+        response.set_cookie(
+            SESSION_COOKIE,
+            auth.session_token(),
+            max_age=SESSION_MAX_AGE,
+            httponly=True,
+            samesite="lax",
+            # 只管 /admin 下的路径，别让 Cookie 跟着问答请求一起发。
+            path="/admin",
+        )
+        return response
+
+    @app.post("/admin/logout")
+    def logout():
+        # 不加守卫：会话已过期的人也得能把自己那点残留清掉。
+        response = JSONResponse({"ok": True})
+        response.delete_cookie(SESSION_COOKIE, path="/admin")
+        return response
 
     @app.get("/health")
     def health() -> dict:

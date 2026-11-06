@@ -44,11 +44,12 @@ def write_headers(user="admin", password="s3cret"):
     return {**credentials(user, password), "X-Admin-Request": "1"}
 
 
-def test_admin_page_asks_for_credentials(tmp_path):
-    response = build_client(tmp_path).get("/admin")
+def test_admin_page_redirects_to_login(tmp_path):
+    """页面走跳转不走 401：401 的 JSON 被手机浏览器当纯文本显示就是乱码。"""
+    response = build_client(tmp_path).get("/admin", follow_redirects=False)
 
-    assert response.status_code == 401
-    assert response.headers["www-authenticate"].startswith("Basic")
+    assert response.status_code == 303
+    assert response.headers["location"] == "/admin/login"
 
 
 def test_admin_status_requires_credentials(tmp_path):

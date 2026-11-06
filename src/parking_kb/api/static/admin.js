@@ -16,6 +16,16 @@ const docsResult = document.getElementById("docs-result");
 // 服务端要求写操作带这个头，否则判为跨站伪造。读接口不需要。
 const WRITE_HEADERS = { "X-Admin-Request": "1" };
 
+// 会话过期、或口令被改之后，任何管理接口都会回 401。直接退回登录页：
+// 否则用户看到的只是一句「HTTP 401」，不知道下一步该干什么。
+function redirectIfUnauthorized(response) {
+  if (response.status === 401) {
+    window.location.replace("/admin/login");
+    return true;
+  }
+  return false;
+}
+
 function formatBytes(bytes) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -31,6 +41,7 @@ function formatSnapshot(value) {
 async function refreshStatus() {
   try {
     const response = await fetch("/admin/status");
+    if (redirectIfUnauthorized(response)) return;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const status = await response.json();
     statDocuments.textContent = status.documents;
@@ -107,6 +118,7 @@ function renderDocuments(documents) {
 async function refreshDocuments() {
   try {
     const response = await fetch("/admin/documents");
+    if (redirectIfUnauthorized(response)) return;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     renderDocuments(data.documents);
@@ -134,6 +146,7 @@ async function deleteDocument(doc, button) {
       `/admin/documents/${encodeURIComponent(doc.filename)}`,
       { method: "DELETE", headers: WRITE_HEADERS }
     );
+    if (redirectIfUnauthorized(response)) return;
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.detail || `HTTP ${response.status}`);
     docsResult.textContent = `已删除 ${doc.filename}，移除 ${data.chunks} 个片段。`;
@@ -174,6 +187,7 @@ async function uploadOne(file) {
         body: file,
       }
     );
+    if (redirectIfUnauthorized(response)) return;
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(data.detail || `HTTP ${response.status}`);
@@ -229,6 +243,7 @@ reindexButton.addEventListener("click", async () => {
       method: "POST",
       headers: WRITE_HEADERS,
     });
+    if (redirectIfUnauthorized(response)) return;
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       throw new Error(data.detail || `HTTP ${response.status}`);
@@ -246,6 +261,14 @@ reindexButton.addEventListener("click", async () => {
     reindexButton.disabled = false;
     reindexButton.textContent = "重建索引";
     refreshStatus();
+  }
+});
+
+document.getElementById("logout").addEventListener("click", async () => {
+  try {
+    await fetch("/admin/logout", { method: "POST", headers: WRITE_HEADERS });
+  } finally {
+    window.location.replace("/admin/login");
   }
 });
 

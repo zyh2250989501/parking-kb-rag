@@ -27,6 +27,19 @@
   font-size: 13px;
 }
 
+.admin-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+/* 顶栏这颗要能看出是个按钮：纯文字样式在这里像普通说明文字。 */
+.admin-head-actions .btn-quiet {
+  border-color: var(--border);
+  background: var(--panel);
+}
+
 .panel {
   padding: 24px;
   border: 1px solid var(--border);
