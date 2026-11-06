@@ -55,6 +55,11 @@ def run_ingest(
                 IngestWarning(str(info.path), message) for message in doc.warnings
             )
             meta = extract_metadata(doc, info, overrides)
+            try:
+                meta.source_path = info.path.relative_to(corpus_dir).as_posix()
+            except ValueError:
+                # 语料目录是软链或扫描根与传入路径不一致时，退回文件名。
+                meta.source_path = info.path.name
             doc_chunks = chunk_document(doc, meta)
             if not doc_chunks:
                 detail = "；".join(doc.warnings) or "文档为空"

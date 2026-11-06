@@ -1,0 +1,342 @@
+.catalog {
+  display: flex;
+  height: calc(var(--viewport-height, 100dvh) - 60px);
+  overflow: hidden;
+}
+
+.doc-list {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 340px;
+  border-right: 1px solid var(--border);
+  background: var(--panel-quiet);
+}
+
+.list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 12px;
+}
+
+.list-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.list-head span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 20px 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.filter {
+  padding: 3px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.filter:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.filter[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.doc-items {
+  flex: 1;
+  overflow-y: auto;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+}
+
+.doc-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+
+.doc-item:hover {
+  background: var(--panel);
+  border-color: var(--border);
+}
+
+.doc-item.is-active {
+  background: var(--panel);
+  border-color: var(--border);
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.doc-item-title {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.doc-item-meta {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+  /* 让生效日期有机会出现：单行截断会把它整段吃掉。 */
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.doc-item .tag {
+  align-self: center;
+}
+
+.list-empty {
+  padding: 16px 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* 阅读区 */
+
+.doc-reader {
+  flex: 1;
+  overflow-y: auto;
+  min-width: 0;
+  padding: 40px 48px 80px;
+  scroll-behavior: smooth;
+}
+
+.reader-empty {
+  max-width: 560px;
+  margin: 12vh auto 0;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+.doc-article {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.doc-article header {
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 28px;
+}
+
+.doc-article h1 {
+  margin: 0 0 10px;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.doc-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.doc-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* 章节表：长文档（运维手册 105 节）不必从头滚到尾 */
+
+.doc-toc {
+  margin: 0 0 12px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-quiet);
+}
+
+.doc-toc summary {
+  padding: 11px 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.toc-count {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.toc-list {
+  margin: 0 0 12px;
+  padding: 0 0 0 20px;
+  max-height: 34vh;
+  overflow-y: auto;
+}
+
+.toc-list li {
+  margin: 1px 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.toc-link {
+  padding: 3px 2px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toc-link:hover {
+  text-decoration: underline;
+}
+
+.section-title {
+  margin: 30px 0 10px;
+  scroll-margin-top: 24px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.chunk {
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  gap: 16px;
+  padding: 6px 0;
+  scroll-margin-top: 24px;
+}
+
+.chunk-page {
+  padding-top: 0.2em;
+  color: #93a098;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.6;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.chunk p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chunk.is-target p {
+  background: #fff2bf;
+  box-shadow: 0 0 0 6px #fff2bf;
+  border-radius: 2px;
+  transition: background-color 600ms ease 1600ms, box-shadow 600ms ease 1600ms;
+}
+
+.chunk.is-target.is-faded p {
+  background: transparent;
+  box-shadow: 0 0 0 6px transparent;
+}
+
+.back-btn {
+  display: none;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 900px) {
+  .catalog {
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  .doc-list {
+    width: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* 没选中文档时只显示列表；空阅读区在手机上既占地方又写着“从左侧选择”。 */
+  .catalog:not(.is-reading) .doc-reader {
+    display: none;
+  }
+
+  /* 整屏铺黄会盖住“命中哪一段”，窄屏改成浅底 + 左侧色条。 */
+  .chunk.is-target p {
+    background: #fff9e6;
+    box-shadow: inset 3px 0 0 #e8b64a;
+  }
+
+  .chunk.is-target.is-faded p {
+    background: transparent;
+    box-shadow: inset 3px 0 0 transparent;
+  }
+
+  .doc-reader {
+    padding: 24px 16px 60px;
+    overflow: visible;
+  }
+
+  .doc-article h1 {
+    font-size: 22px;
+  }
+
+  .chunk {
+    grid-template-columns: 34px 1fr;
+    gap: 10px;
+    /* 深链落点要让开浮在顶部的返回键和它下面的章节标题。 */
+    scroll-margin-top: 88px;
+  }
+
+  .section-title {
+    scroll-margin-top: 88px;
+  }
+
+  /* 正文可能很长，返回键得一直够得着；整条底色挡住在它下面滑过的文字。 */
+  .back-btn {
+    display: flex;
+    justify-content: flex-start;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    width: 100%;
+    margin: 0 0 8px;
+    padding: 10px 0;
+    border: 0;
+    border-radius: 0;
+    background: var(--bg);
+  }
+
+  .catalog.is-reading .doc-list {
+    display: none;
+  }
+}

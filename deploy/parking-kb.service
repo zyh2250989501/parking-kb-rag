@@ -1,0 +1,17 @@
+[Unit]
+Description=智慧停车企业知识库 RAG 问答服务
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=parking
+WorkingDirectory=/opt/parking-kb
+Environment=PYTHONUNBUFFERED=1
+# 只跑一个 worker：多进程会把嵌入模型和重排模型各加载一遍，内存翻倍。
+ExecStart=/opt/parking-kb/.venv/bin/python -u scripts/serve.py --host 0.0.0.0 --port 8000 --device cpu
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

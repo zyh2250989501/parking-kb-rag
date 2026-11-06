@@ -88,3 +88,24 @@ def test_load_chunks_jsonl_defaults_search_text_for_old_records(tmp_path):
     path = tmp_path / "chunks.jsonl"
     path.write_text(json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8")
     assert load_chunks_jsonl(path)[0].search_text == ""
+
+
+def test_count_chunks(tmp_path):
+    store = ChunkStore(tmp_path / "kb.sqlite")
+    store.upsert_documents([meta(doc_id="d1")])
+    store.upsert_chunks([chunk("c1", "d1"), chunk("c2", "d1")])
+    assert store.count_chunks() == 2
+    store.close()
+
+
+def test_replace_all_drops_documents_missing_from_new_snapshot(tmp_path):
+    store = ChunkStore(tmp_path / "kb.sqlite")
+    store.upsert_documents([meta(doc_id="d1"), meta(doc_id="d2")])
+    store.upsert_chunks([chunk("c1", "d1"), chunk("c2", "d2")])
+
+    store.replace_all([meta(doc_id="d2")], [chunk("c2", "d2")])
+
+    assert [d.doc_id for d in store.list_documents()] == ["d2"]
+    assert store.get_chunks(["c1"]) == []
+    assert store.count_chunks() == 1
+    store.close()

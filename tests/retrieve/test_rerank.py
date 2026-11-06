@@ -32,6 +32,30 @@ def test_rerank_scores_search_text_when_present():
     assert [c.chunk.chunk_id for c in got] == ["c2"]
 
 
+def test_bge_reranker_passes_max_length_to_cross_encoder(monkeypatch):
+    """截断长度必须真的传到模型构造器，否则默认值会悄悄生效。"""
+    import sentence_transformers
+
+    captured = {}
+
+    class FakeCrossEncoder:
+        def __init__(self, model_name, device=None, max_length=None):
+            captured.update(model_name=model_name, device=device, max_length=max_length)
+
+        def predict(self, pairs):
+            return [0.0 for _ in pairs]
+
+    monkeypatch.setattr(sentence_transformers, "CrossEncoder", FakeCrossEncoder)
+
+    from parking_kb.retrieve.rerank import BgeReranker
+
+    BgeReranker("BAAI/bge-reranker-v2-m3", device="cpu").score("q", ["正文"])
+    assert captured["max_length"] == 512
+
+    BgeReranker("BAAI/bge-reranker-v2-m3", device="cpu", max_length=256).score("q", ["正文"])
+    assert captured["max_length"] == 256
+
+
 def test_rerank_writes_model_scores_onto_candidates():
     got = rerank(
         [cand("c1", text="设备维护", score=99.0), cand("c2", text="停车收费标准")],

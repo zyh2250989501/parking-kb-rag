@@ -1,6 +1,6 @@
 import pytest
 
-from parking_kb.generate.client import RetryingProvider
+from parking_kb.generate.client import CachedProvider, RetryingProvider
 
 
 class _RateLimited(Exception):
@@ -48,3 +48,37 @@ def test_retrying_provider_does_not_swallow_other_errors():
 
     with pytest.raises(ValueError):
         RetryingProvider(_Boom(), sleep=lambda seconds: None).complete([])
+
+
+class _StreamingProvider:
+    model = "fake-model"
+
+    def __init__(self, pieces: list[str]):
+        self.pieces = pieces
+        self.stream_calls = 0
+
+    def stream(self, messages, temperature=0.0):
+        self.stream_calls += 1
+        yield from self.pieces
+
+
+def test_cached_provider_stream_writes_cache(tmp_path):
+    inner = _StreamingProvider(["按小时", "收费[1]"])
+    provider = CachedProvider(inner, tmp_path)
+    messages = [{"role": "user", "content": "怎么收费"}]
+
+    assert "".join(provider.stream(messages)) == "按小时收费[1]"
+
+    again = "".join(provider.stream(messages))
+    assert again == "按小时收费[1]"
+    assert inner.stream_calls == 1, "第二次应命中缓存，不再调用模型"
+
+
+def test_cached_provider_stream_falls_back_when_inner_cannot_stream(tmp_path):
+    class _CompleteOnly:
+        def complete(self, messages, temperature=0.0):
+            return "整段答案"
+
+    provider = CachedProvider(_CompleteOnly(), tmp_path)
+
+    assert "".join(provider.stream([{"role": "user", "content": "x"}])) == "整段答案"

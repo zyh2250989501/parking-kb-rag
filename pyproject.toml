@@ -28,6 +28,15 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+# 重排走 GPU 时才需要。onnxruntime-gpu 1.22 是最后一批面向 CUDA 12 的版本；
+# 1.23 起要求 CUDA 13，而 CUDA 13 在 Windows 上没有可安装的 wheel（见 ADR-018）。
+gpu = [
+  "onnxruntime-gpu>=1.22,<1.23",
+  "nvidia-cublas-cu12",
+  "nvidia-cudnn-cu12",
+  "nvidia-cuda-runtime-cu12",
+  "nvidia-cufft-cu12",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

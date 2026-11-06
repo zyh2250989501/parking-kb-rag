@@ -55,6 +55,9 @@ class DocumentMeta:
     version: str | None = None
     source_url: str | None = None
     page_count: int = 0
+    # 相对 corpus/ 的路径。管理页靠它把一条记录对回到一个文件上——
+    # doc_id 是内容哈希，同一文号换一份文件就变了，不能拿来当文件标识。
+    source_path: str = ""
 
 
 @dataclass

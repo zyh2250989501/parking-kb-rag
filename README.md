@@ -69,6 +69,41 @@ python scripts/demo.py --device cpu                      # 10 题演示验收，
 
 两张都是用无头 Chrome 打真实服务抓的：加载页面 → 输入问题 → 点「提问」→ 等答案与引用渲染完 → 截图，没有任何摆拍或写死的假数据。上图问「湖南办法规定哪些车辆免收停车服务费」，答出第十九条七类情形，`[6]` 已展开——章节路径、页码、生效日期、原文片段都在里面；下图问「北京市条例对路侧电子收费的规定」，全库没有这部条例，模型零引用拒答，气泡标黄以区分于正常作答。两题的回答与 `reports/demo_results_2026-10-31.jsonl` 里 Q1 / Q9 逐字一致（重跑时又用 `/chat` 接口对了一遍，返回的答案字符串与落盘记录完全相同）。
 
+### 三个页面
+
+顶栏把界面分成三页：问答 `/`、目录 `/catalog`、管理 `/admin`。
+
+- **目录**是 `/documents`（JSON 接口，契约不变）的人类可读版本：左侧按状态筛选文档，右侧按章节与页码读原文。引用卡上的「查看原文」指向 `/catalog#<doc_id>@p.<page>`，打开即定位到该页所在章节并临时高亮。
+- **管理**页读 `GET /admin/status`，通过 `PUT /admin/documents/{filename}` 以原始请求体上传（不引入 multipart 依赖，同名不覆盖，只收解析器支持的 `.pdf/.docx/.xlsx/.xlsm`），再 `POST /admin/reindex` 触发「重扫语料 → 重写库 → 重建两路索引」。重建期间检索短暂不可用；语料目录没有可入库文档时拒绝执行并保留原索引（400），并发重建返回 409。
+
+### 流式输出
+
+页面走 `POST /chat/stream`（SSE），事件依次是 `status`（检索中／生成中）→ `token`（逐段答案）→ `done`（完整引用与耗时）。`/chat` 保留原样，评估与演示脚本走的是它，不受影响。
+
+提示词要求模型返回 JSON，所以不能把原始片段直接推给前端。`generate/stream.py` 在流里边收边把 `answer` 字段的字符串值解出来（含转义与 `\uXXXX`），其余字段等流结束统一解析——**提示词因此一字未改**，200 条裁判记录与评估报告仍然有效（ADR-017）。
+
+实测（CPU、模型已预热、未命中缓存）：状态事件 0.02 s，首个 token 11.2 s，141 个片段，总耗时 11.9 s。**瓶颈不在生成，在重排**——20 条候选重排占 10 s，向量化与两路检索合计不到 0.1 s。流式解决的是「空白等待」，不解决总时长。
+
+### 重排后端
+
+CPU 上试过 ONNX int8：动态量化与 torch 持平（4.52 s vs 4.58 s），静态量化更慢且排序崩坏（13.2 s，top-5 只重合 2/5）。原因是这台 Raptor Lake 没有 AVX-512，int8 上限只有 2×。改走 GPU：
+
+```bash
+python scripts/export_reranker.py          # 首次：导出 fp32 ONNX（2.3 GB），停在 data/reranker_onnx/
+python scripts/serve.py --device cpu       # 启动时自动选 ONNX；--rerank-backend torch 可强制回退
+# 服务默认离线加载模型（HF_HUB_OFFLINE=1）；只有首次下载模型时才加 --allow-online
+```
+
+| 配置 | 20 条候选 |
+| --- | --- |
+| torch fp32，512 token（改动前） | 12.16 s |
+| torch fp32，256 token | 5.30 s |
+| **ONNX fp32，256 token，RTX 4070** | **0.30 s** |
+
+端到端：检索 10.18 s → 0.37–0.52 s，首个 token 11.20 s → 1.27–1.51 s，整段 11.94 s → 2.34–4.10 s（256 token 下测得）。与 torch 的分数差异只来自 `CrossEncoder.predict` 自带的 sigmoid，取 sigmoid 后最大差 0.0002、top-10 排序完全一致。GPU 依赖见 `pyproject.toml` 的 `gpu` extra。
+
+**截断长度取 512，不是 256**（ADR-018）。50 题评估集上，256 让事实查找题的 Recall@5 从 1.000 掉到 0.816，整体 Recall@1 0.588→0.525、nDCG@5 0.857→0.772；放宽到 1024 一分不涨还更慢，top-1 在 40 道可答题上与 512 完全一致。512 下重排 14 条候选 0.43 s，整段仍是秒级——速度由 GPU 给，不由截断给。
+
 ## 评估结果
 
 > **2026-10-27 首次实测。** 50 题（fact 19 / table 12 / cross_doc 9 / unanswerable 10，其中 20 题人工校对），CPU 本地跑 bge-m3 与 bge-reranker-v2-m3，DeepSeek 生成，**硅基流动上的 Qwen2.5-72B 裁判**（与生成模型异源）。完整报告见 [reports/eval_report.md](reports/eval_report.md)，含 bootstrap 95% 置信区间。

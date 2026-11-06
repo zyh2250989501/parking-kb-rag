@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>文档目录 · 智慧停车企业知识库</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/catalog.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">智慧停车 · 企业知识库</a>
+    <a class="kb-status" id="kb-status" href="/admin">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="kb-status-text">状态检查中…</span>
+    </a>
+    <nav class="topnav" aria-label="主导航">
+      <a href="/">问答</a>
+      <a href="/catalog" aria-current="page">目录</a>
+      <a href="/admin">管理</a>
+    </nav>
+  </header>
+
+  <main class="catalog">
+    <aside class="doc-list" aria-label="文档列表">
+      <div class="list-head">
+        <h2>文档目录</h2>
+        <span id="doc-total">加载中…</span>
+      </div>
+      <div class="filters" role="group" aria-label="按状态筛选">
+        <button class="filter" type="button" data-status="全部" aria-pressed="true">全部</button>
+        <button class="filter" type="button" data-status="现行" aria-pressed="false">现行</button>
+        <button class="filter" type="button" data-status="失效" aria-pressed="false">失效</button>
+        <button class="filter" type="button" data-status="未知" aria-pressed="false">状态未知</button>
+      </div>
+      <ul class="doc-items" id="doc-items"></ul>
+    </aside>
+
+    <section class="doc-reader" id="doc-reader" aria-label="文档正文">
+      <p class="reader-empty" id="reader-empty">
+        从左侧选择一份文档，按章节与页码阅读原文。<br>
+        问答里的「查看原文」也会直接落到对应页。
+      </p>
+      <article class="doc-article" id="doc-article" hidden>
+        <button class="btn btn-quiet back-btn" id="back" type="button">← 返回目录</button>
+        <header>
+          <h1 id="doc-title"></h1>
+          <p class="doc-meta" id="doc-meta"></p>
+          <div class="doc-tags" id="doc-tags"></div>
+        </header>
+        <details class="doc-toc" id="doc-toc" hidden>
+          <summary>目录 <span class="toc-count" id="toc-count"></span></summary>
+          <ol class="toc-list" id="toc-list"></ol>
+        </details>
+        <div id="chunk-list"></div>
+      </article>
+    </section>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/catalog.js"></script>
+</body>
+</html>

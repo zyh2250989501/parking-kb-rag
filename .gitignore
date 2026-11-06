@@ -15,3 +15,5 @@ corpus/*
 reports/*.log
 eval/version_traps/corpus/
 eval/version_traps/data/
+backups/
+.oil-ui/

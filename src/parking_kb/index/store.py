@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS documents (
     effective_date TEXT,
     version TEXT,
     source_url TEXT,
-    page_count INTEGER NOT NULL DEFAULT 0
+    page_count INTEGER NOT NULL DEFAULT 0,
+    source_path TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS chunks (
     chunk_id TEXT PRIMARY KEY,
@@ -48,6 +49,7 @@ _META_COLUMNS = (
     "version",
     "source_url",
     "page_count",
+    "source_path",
 )
 
 
@@ -65,6 +67,18 @@ class ChunkStore:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.executescript(_SCHEMA)
+        self._ensure_columns()
+
+    def _ensure_columns(self) -> None:
+        """旧库是上一版建的表结构，缺的列在这里补，不重建表。"""
+        existing = {
+            row["name"] for row in self.conn.execute("PRAGMA table_info(documents)")
+        }
+        if "source_path" not in existing:
+            self.conn.execute(
+                "ALTER TABLE documents ADD COLUMN source_path TEXT NOT NULL DEFAULT ''"
+            )
+            self.conn.commit()
 
     def upsert_documents(self, docs: list[DocumentMeta]) -> None:
         with self._lock, self.conn:
@@ -73,8 +87,8 @@ class ChunkStore:
                     """
                     INSERT INTO documents (
                         doc_id, title, doc_type, status, doc_no, issuer,
-                        effective_date, version, source_url, page_count
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        effective_date, version, source_url, page_count, source_path
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON CONFLICT(doc_id) DO UPDATE SET
                         title = excluded.title,
                         doc_type = excluded.doc_type,
@@ -84,7 +98,8 @@ class ChunkStore:
                         effective_date = excluded.effective_date,
                         version = excluded.version,
                         source_url = excluded.source_url,
-                        page_count = excluded.page_count
+                        page_count = excluded.page_count,
+                        source_path = excluded.source_path
                     """,
                     (
                         meta.doc_id,
@@ -97,6 +112,7 @@ class ChunkStore:
                         meta.version,
                         meta.source_url,
                         meta.page_count,
+                        meta.source_path,
                     ),
                 )
                 self.conn.execute("DELETE FROM versions WHERE doc_id = ?", (meta.doc_id,))
@@ -134,6 +150,33 @@ class ChunkStore:
                     ),
                 )
 
+    def replace_all(self, docs: list[DocumentMeta], chunks: list[Chunk]) -> None:
+        """整份替换：语料重扫后，被删掉的文件必须从库里消失。
+
+        upsert 只增不改删，重扫一次少掉的文件仍会被检索到。
+        """
+        with self._lock, self.conn:
+            self.conn.execute("DELETE FROM documents")
+        self.upsert_documents(docs)
+        self.upsert_chunks(chunks)
+
+    def count_chunks(self) -> int:
+        with self._lock:
+            row = self.conn.execute("SELECT COUNT(*) FROM chunks").fetchone()
+        return int(row[0])
+
+    def count_chunks_by_doc(self) -> dict[str, int]:
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT doc_id, COUNT(*) AS total FROM chunks GROUP BY doc_id"
+            ).fetchall()
+        return {row["doc_id"]: int(row["total"]) for row in rows}
+
+    def delete_document(self, doc_id: str) -> None:
+        """删一份文档连带它的片段与版本行（外键 ON DELETE CASCADE）。"""
+        with self._lock, self.conn:
+            self.conn.execute("DELETE FROM documents WHERE doc_id = ?", (doc_id,))
+
     def get_document(self, doc_id: str) -> DocumentMeta | None:
         with self._lock:
             row = self.conn.execute(
@@ -151,7 +194,8 @@ class ChunkStore:
                 SELECT c.chunk_id, c.doc_id, c.text, c.section_path,
                        c.page_start, c.page_end,
                        d.title, d.doc_type, d.status, d.doc_no, d.issuer,
-                       d.effective_date, d.version, d.source_url, d.page_count
+                       d.effective_date, d.version, d.source_url, d.page_count,
+                       d.source_path
                 FROM chunks c
                 JOIN documents d ON d.doc_id = c.doc_id
                 WHERE c.chunk_id IN ({placeholders})

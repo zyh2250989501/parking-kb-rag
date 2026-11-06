@@ -73,6 +73,50 @@ def test_cached_provider_reuses_response(tmp_path):
     assert len(list((tmp_path / "cache").glob("*"))) == 1
 
 
+class FakeStreamingLLM(FakeLLM):
+    def stream(self, messages, temperature=0.0):
+        self.calls.append((messages, temperature))
+        reply = self.replies[0]
+        for index in range(0, len(reply), 7):
+            yield reply[index : index + 7]
+
+
+def test_generate_stream_emits_answer_text_before_result():
+    reply = '{"answer":"按小时收费[1]","citations":[1],"abstained":false}'
+    llm = FakeStreamingLLM(reply)
+    generator = AnswerGenerator(llm)
+
+    events = list(generator.generate_stream("怎么收费", [cand("c1", text="按小时收费")]))
+    tokens = "".join(payload for kind, payload in events if kind == "token")
+    result = next(payload for kind, payload in events if kind == "result")
+
+    assert tokens == "按小时收费[1]"
+    assert events[-1][0] == "result"
+    assert result.answer == "按小时收费[1]"
+    assert result.citations[0].chunk_id == "c1"
+
+
+def test_generate_stream_falls_back_for_non_streaming_provider():
+    llm = FakeLLM('{"answer":"整段回来","citations":[],"abstained":false}')
+    generator = AnswerGenerator(llm)
+
+    events = list(generator.generate_stream("q", [cand("c1")]))
+
+    assert [kind for kind, _ in events] == ["result"]
+    assert events[0][1].answer == "整段回来"
+
+
+def test_generate_stream_survives_unparseable_output():
+    llm = FakeStreamingLLM("not json at all")
+    generator = AnswerGenerator(llm)
+
+    events = list(generator.generate_stream("q", [cand("c1")]))
+    result = events[-1][1]
+
+    assert result.abstained is True
+    assert "not json at all" in result.answer
+
+
 def test_default_prompt_is_v2_with_partial_evidence_rule():
     """v2 把「有没有可引条款」和「答案完不完整」分开。"""
     from parking_kb.generate.schema import DEFAULT_PROMPT

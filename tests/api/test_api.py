@@ -89,6 +89,71 @@ def test_abstained_answer_is_preserved():
     assert body["citations"] == []
 
 
+class FakeStreamingGenerator(FakeGenerator):
+    def generate_stream(self, question, candidates):
+        yield "token", "按小时"
+        yield "token", "收费[1]"
+        yield "result", self.result
+
+
+def test_chat_stream_emits_status_tokens_and_done():
+    service = ChatService(
+        FakeRetriever([Candidate(chunk("c1", "d1", "按小时收费。"), 1.0)]),
+        FakeStreamingGenerator(answer()),
+        FakeStore(),
+    )
+
+    resp = TestClient(create_app(service)).post(
+        "/chat/stream", json={"question": "怎么收费"}
+    )
+
+    assert resp.status_code == 200
+    assert resp.headers["content-type"].startswith("text/event-stream")
+    body = resp.text
+    assert body.count("event: token") == 2
+    assert '"text": "按小时"' in body
+    assert body.index("event: status") < body.index("event: token") < body.index("event: done")
+
+
+def test_chat_stream_done_event_carries_citations_and_latency():
+    service = ChatService(
+        FakeRetriever([Candidate(chunk("c1", "d1", "按小时收费。"), 1.0)]),
+        FakeStreamingGenerator(answer()),
+        FakeStore(),
+    )
+
+    body = TestClient(create_app(service)).post(
+        "/chat/stream", json={"question": "怎么收费"}
+    ).text
+    done = body.split("event: done", 1)[1]
+
+    assert '"chunk_id": "c1"' in done
+    assert '"latency_ms"' in done
+    assert '"按小时收费。"' in done
+
+
+def test_chat_stream_works_with_non_streaming_generator():
+    service = ChatService(
+        FakeRetriever([Candidate(chunk("c1", "d1", "按小时收费。"), 1.0)]),
+        FakeGenerator(answer()),
+        FakeStore(),
+    )
+
+    body = TestClient(create_app(service)).post(
+        "/chat/stream", json={"question": "怎么收费"}
+    ).text
+
+    assert body.count("event: token") == 0
+    assert '"answer": "按小时收费[1]"' in body.split("event: done", 1)[1]
+
+
+def test_chat_stream_rejects_blank_question():
+    resp = TestClient(create_app(fake_service())).post(
+        "/chat/stream", json={"question": "   "}
+    )
+    assert resp.status_code == 422
+
+
 def test_index_page_is_served():
     resp = TestClient(create_app(fake_service())).get("/")
     assert resp.status_code == 200

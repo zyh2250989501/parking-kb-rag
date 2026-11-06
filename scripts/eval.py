@@ -2,7 +2,7 @@ import argparse
 import json
 from pathlib import Path
 
-from parking_kb.config import load_settings
+from parking_kb.config import load_settings, use_offline_hub
 from parking_kb.eval.build_set import load_eval_set
 from parking_kb.eval.judge import LLMJudge
 from parking_kb.eval.report import (
@@ -96,6 +96,7 @@ def main() -> None:
         help="re-run only the judge on saved verdicts (no retrieval, no generation)",
     )
     args = parser.parse_args()
+    use_offline_hub()
 
     if args.report_only:
         records = load_judge_verdicts(args.verdicts)

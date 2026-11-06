@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理 · 智慧停车企业知识库</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/admin.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">智慧停车 · 企业知识库</a>
+    <a class="kb-status" id="kb-status" href="/admin">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="kb-status-text">状态检查中…</span>
+    </a>
+    <nav class="topnav" aria-label="主导航">
+      <a href="/">问答</a>
+      <a href="/catalog">目录</a>
+      <a href="/admin" aria-current="page">管理</a>
+    </nav>
+  </header>
+
+  <main class="admin">
+    <div class="admin-head">
+      <h1>知识库管理</h1>
+      <p>导入文档 → 重建索引 → 问答里即可检索到新内容。</p>
+    </div>
+
+    <section class="panel" aria-labelledby="status-title">
+      <h2 id="status-title">索引状态</h2>
+      <div class="stat-grid">
+        <div class="stat"><strong id="stat-documents">—</strong><span>文档</span></div>
+        <div class="stat"><strong id="stat-chunks">—</strong><span>片段</span></div>
+        <div class="stat"><strong id="stat-corpus">—</strong><span>语料文件</span></div>
+        <div class="stat"><strong id="stat-snapshot">—</strong><span>语料快照</span></div>
+      </div>
+      <div class="status-line">
+        <span class="status-badge" id="status-badge">检查中</span>
+        <span id="status-detail">正在读取索引状态…</span>
+        <button class="btn btn-quiet" id="refresh" type="button">刷新</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="docs-title">
+      <h2 id="docs-title">已有文档</h2>
+      <p class="hint">
+        删除会同时移除语料文件与它在索引里的内容，之后问答不会再引用这份文档，且无法从界面恢复。
+      </p>
+      <div class="table-wrap">
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th scope="col">文件</th>
+              <th scope="col">标题</th>
+              <th scope="col">状态</th>
+              <th scope="col">生效日期</th>
+              <th scope="col">页 / 片段</th>
+              <th scope="col"><span class="sr-only">操作</span></th>
+            </tr>
+          </thead>
+          <tbody id="doc-rows"></tbody>
+        </table>
+      </div>
+      <p class="reindex-result" id="docs-result" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="upload-title">
+      <h2 id="upload-title">导入文档</h2>
+      <p class="hint">
+        支持 PDF、Word（.docx）与 Excel（.xlsx / .xlsm）。上传只写入语料目录，重建索引后才会进入问答。
+        同名文件不会覆盖。
+      </p>
+      <label class="dropzone" id="dropzone">
+        <input id="file" type="file" multiple hidden
+               accept=".pdf,.docx,.xlsx,.xlsm">
+        <strong>选择文件</strong>
+        <span class="drop-hint">或把文件拖到这里</span>
+      </label>
+      <ul class="upload-log" id="upload-log"></ul>
+    </section>
+
+    <section class="panel" aria-labelledby="reindex-title">
+      <h2 id="reindex-title">重建索引</h2>
+      <p class="hint">
+        会重新解析语料目录里的全部文件，重建向量索引与关键词索引，并刷新文档库。
+        重建期间检索可能短暂不可用。
+      </p>
+      <div class="reindex-row">
+        <button class="btn btn-primary" id="reindex" type="button">重建索引</button>
+        <span class="hint" style="margin: 0">语料没变时不必重复重建。</span>
+      </div>
+      <p class="reindex-result" id="reindex-result" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script src="/static/common.js"></script>
+  <script src="/static/admin.js"></script>
+</body>
+</html>

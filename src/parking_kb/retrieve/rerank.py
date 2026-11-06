@@ -10,17 +10,25 @@ class Reranker(Protocol):
 
 class BgeReranker:
     def __init__(
-        self, model_name: str = "BAAI/bge-reranker-v2-m3", device: str = "cuda"
+        self,
+        model_name: str = "BAAI/bge-reranker-v2-m3",
+        device: str = "cuda",
+        max_length: int = 512,
     ):
         self.model_name = model_name
         self.device = device
+        # 512 是评估集上的拐点：截到 256 让事实查找题的 Recall@5 从 1.000 掉到
+        # 0.816，放宽到 1024 一分不涨还更慢。速度靠 GPU 拿，不靠截断（ADR-018）。
+        self.max_length = max_length
         self._model = None
 
     def _load(self):
         if self._model is None:
             from sentence_transformers import CrossEncoder
 
-            self._model = CrossEncoder(self.model_name, device=self.device)
+            self._model = CrossEncoder(
+                self.model_name, device=self.device, max_length=self.max_length
+            )
         return self._model
 
     def score(self, query: str, texts: list[str]) -> list[float]:

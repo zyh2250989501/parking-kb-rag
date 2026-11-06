@@ -3,32 +3,84 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>智慧停车知识库问答</title>
+  <title>智慧停车 · 企业知识库</title>
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/chat.css">
 </head>
 <body>
   <header class="topbar">
-    <div>
-      <h1>智慧停车 · 企业知识库</h1>
-      <p class="subtitle">混合检索 + 重排 + 带引用回答</p>
-    </div>
-    <span id="doc-count" class="doc-count">知识库加载中…</span>
+    <a class="brand" href="/">智慧停车 · 企业知识库</a>
+    <a class="kb-status" id="kb-status" href="/admin">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="kb-status-text">状态检查中…</span>
+    </a>
+    <nav class="topnav" aria-label="主导航">
+      <a href="/" aria-current="page">问答</a>
+      <a href="/catalog">目录</a>
+      <a href="/admin">管理</a>
+    </nav>
   </header>
 
-  <main id="messages" class="messages">
-    <section class="message assistant">
-      <div class="bubble">
-        你好，我可以回答停车收费、月租办理、设备运维、客服规范等问题。
-        回答会标注引用出处；资料中没有的内容我会明确说明。
+  <main class="workspace">
+    <section class="conversation" aria-label="问答">
+      <div class="stream" id="stream">
+        <div class="stream-inner" id="messages">
+          <div class="empty-state" id="empty-state">
+            <h2>你可以这样问</h2>
+            <p>回答会标出文档、章节与页码；资料里没有的内容会直接说明，不会编。</p>
+            <div class="suggestions">
+              <button class="suggestion" type="button">停车不足30分钟要收费吗？</button>
+              <button class="suggestion" type="button">路边停车怎么缴费？</button>
+              <button class="suggestion" type="button">客服接到车主投诉后怎么处理？</button>
+            </div>
+            <div class="library" id="library" hidden>
+              <div class="library-head">
+                <h3>库里有什么</h3>
+                <a href="/catalog">全部目录 →</a>
+              </div>
+              <p class="library-summary" id="library-summary"></p>
+              <ul class="library-list" id="library-list"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer-wrap">
+        <div class="composer-inner">
+          <div class="notice" id="ready-notice" hidden>
+            知识库尚未就绪，请先在<a href="/admin">管理页</a>导入文档并重建索引。
+          </div>
+          <button class="rail-toggle" id="rail-toggle" type="button"
+                  aria-expanded="false" aria-controls="rail">
+            依据 <span class="count" id="rail-toggle-count">0</span>
+          </button>
+          <form class="composer" id="composer">
+            <label class="sr-only" for="question">输入问题</label>
+            <input id="question" type="text" autocomplete="off"
+                   placeholder="输入问题，例如：临时停车怎么收费？">
+            <button class="btn btn-primary" id="ask" type="submit">提问</button>
+          </form>
+        </div>
       </div>
     </section>
+
+    <aside class="rail" id="rail" aria-label="依据">
+      <button class="rail-handle" id="rail-handle" type="button" aria-label="收起依据"></button>
+      <div class="rail-head">
+        <h2>依据</h2>
+        <span class="rail-count" id="rail-count">0 条</span>
+      </div>
+      <div class="rail-body" id="rail-body">
+        <p class="rail-empty" id="rail-empty">
+          提问后，答案引用的文档会在这里逐条落位；点正文里的编号可以定位。
+        </p>
+      </div>
+    </aside>
   </main>
 
-  <form id="composer" class="composer">
-    <input id="question" type="text" placeholder="输入问题，例如：临时停车怎么收费？" autocomplete="off">
-    <button type="submit">提问</button>
-  </form>
+  <div class="rail-backdrop" id="rail-backdrop" hidden></div>
 
+  <script src="/static/common.js"></script>
   <script src="/static/app.js"></script>
 </body>
 </html>

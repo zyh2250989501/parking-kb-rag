@@ -47,6 +47,10 @@ class HybridRetriever:
         self.reranker = reranker
         self._titles: list[str] | None = None
 
+    def refresh_documents(self) -> None:
+        """重建索引后清掉标题缓存，查询改写才能看到新文档。"""
+        self._titles = None
+
     def _document_titles(self) -> list[str]:
         if self._titles is None:
             self._titles = [doc.title for doc in self.store.list_documents()]

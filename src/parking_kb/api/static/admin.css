@@ -1,0 +1,306 @@
+.admin {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 32px 24px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.admin-head h1 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+}
+
+.admin-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.panel {
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+
+.panel h2 {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.panel .hint {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stat {
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel-quiet);
+}
+
+.stat strong {
+  display: block;
+  font-family: var(--mono);
+  /* 长串日期在窄卡片里放不下 24px，跟着屏宽缩一点，别在日期中间断开。 */
+  font-size: clamp(18px, 5vw, 24px);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: pre-line;
+}
+
+.stat span {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.status-line .btn-quiet {
+  border-color: var(--border);
+  background: var(--panel);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12.5px;
+}
+
+.status-badge.is-ready {
+  border-color: #bfdccb;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.status-badge.is-down {
+  border-color: var(--warn-border);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 30px 20px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel-quiet);
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+
+.dropzone:hover,
+.dropzone.is-dragging {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.dropzone strong {
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.upload-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.upload-log li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.upload-log .name {
+  font-weight: 600;
+}
+
+.upload-log .state {
+  color: var(--muted);
+}
+
+.upload-log .is-error .state {
+  color: var(--warn);
+}
+
+/* 文档表：文件名要能整段看见，窄屏宁可横向滚也别截断 */
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 0 -4px;
+}
+
+.doc-table {
+  width: 100%;
+  /* 不给最小宽度，窄屏上浏览器会把列压到每个字一行；
+     有了它，wrap 的 overflow-x 才有东西可滚。 */
+  min-width: 700px;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.doc-table th {
+  padding: 0 12px 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.doc-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.doc-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.cell-name {
+  max-width: 260px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cell-name.is-missing {
+  color: var(--warn);
+  text-decoration: line-through;
+}
+
+.cell-date,
+.cell-count {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.cell-status.is-expired {
+  color: var(--muted);
+}
+
+.cell-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cell-empty {
+  padding: 16px 12px;
+  color: var(--muted);
+}
+
+.btn-danger {
+  border-color: var(--warn-border);
+  color: var(--warn);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+}
+
+.reindex-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.reindex-result {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.reindex-result.is-error {
+  color: var(--warn);
+}
+
+@media (max-width: 900px) {
+  /* 四列在平板宽度上放不下 24px 的日期，会从连字符中间断开。 */
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .admin {
+    padding: 20px 14px 60px;
+  }
+
+  .panel {
+    padding: 18px;
+  }
+
+  .admin-head h1 {
+    font-size: 22px;
+  }
+
+  /* 手机上拖不了文件，别留一句做不到的提示。 */
+  .drop-hint {
+    display: none;
+  }
+
+  .doc-table th,
+  .doc-table td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .cell-name {
+    max-width: 220px;
+  }
+}

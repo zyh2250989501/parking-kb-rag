@@ -2,7 +2,7 @@ import hashlib
 import json
 import time
 from pathlib import Path
-from typing import Callable, Protocol
+from typing import Callable, Iterator, Protocol
 
 
 class LLMProvider(Protocol):
@@ -29,6 +29,21 @@ class OpenAICompatibleProvider:
             temperature=temperature,
         )
         return response.choices[0].message.content or ""
+
+    def stream(
+        self, messages: list[dict[str, str]], temperature: float = 0.0
+    ) -> Iterator[str]:
+        response = self._client.chat.completions.create(
+            model=self.model,
+            messages=messages,
+            temperature=temperature,
+            stream=True,
+        )
+        for event in response:
+            choices = event.choices or []
+            delta = choices[0].delta.content if choices else None
+            if delta:
+                yield delta
 
 
 def _is_rate_limited(exc: Exception) -> bool:
@@ -92,3 +107,23 @@ class CachedProvider:
         text = self.inner.complete(messages, temperature)
         path.write_text(text, encoding="utf-8")
         return text
+
+    def stream(
+        self, messages: list[dict[str, str]], temperature: float = 0.0
+    ) -> Iterator[str]:
+        path = self.cache_dir / self._cache_key(messages, temperature)
+        if path.exists():
+            text = path.read_text(encoding="utf-8")
+            if text:
+                yield text
+            return
+        if not hasattr(self.inner, "stream"):
+            text = self.inner.complete(messages, temperature)
+            path.write_text(text, encoding="utf-8")
+            yield text
+            return
+        pieces: list[str] = []
+        for piece in self.inner.stream(messages, temperature):
+            pieces.append(piece)
+            yield piece
+        path.write_text("".join(pieces), encoding="utf-8")

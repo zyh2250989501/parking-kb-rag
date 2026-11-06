@@ -2,7 +2,15 @@ from pathlib import Path
 from typing import Protocol
 
 from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
+from qdrant_client.models import (
+    Distance,
+    FieldCondition,
+    Filter,
+    FilterSelector,
+    MatchValue,
+    PointStruct,
+    VectorParams,
+)
 
 from parking_kb.index.search_text import index_text
 from parking_kb.types import Chunk
@@ -56,6 +64,22 @@ class DenseIndex:
             for index, (chunk, vector) in enumerate(zip(chunks, vectors))
         ]
         self.client.upsert(collection_name=COLLECTION, points=points)
+
+    def delete_documents(self, doc_ids: list[str]) -> None:
+        """按 payload 里的 doc_id 删点，不必重算整库向量。"""
+        if not doc_ids or not self.client.collection_exists(COLLECTION):
+            return
+        self.client.delete(
+            collection_name=COLLECTION,
+            points_selector=FilterSelector(
+                filter=Filter(
+                    should=[
+                        FieldCondition(key="doc_id", match=MatchValue(value=doc_id))
+                        for doc_id in doc_ids
+                    ]
+                )
+            ),
+        )
 
     def search(
         self, query: str, embedder: Embedder, top_k: int = 20
